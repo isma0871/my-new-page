@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>System</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            color: #ffffff;
+            font-family: "Courier New", Courier, ui-monospace, monospace;
+            overflow: hidden;
+        }
+
+        /* Стартовый экран */
+        .start-wrap {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #090d16;
+            padding: 24px;
+            z-index: 10;
+        }
+
+        .start-btn {
+            background: #eab354;
+            color: #090d16;
+            border: none;
+            border-radius: 16px;
+            padding: 18px 34px;
+            font-size: 20px;
+            font-weight: 800;
+            cursor: pointer;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        /* Этап 1: Черный загрузочный экран с ошибками и глазом */
+        .boot-screen {
+            position: fixed;
+            inset: 0;
+            background: #000000;
+            color: #d1d5db;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px 16px 40px;
+            z-index: 20;
+        }
+
+        .boot-logs {
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .eye-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin: auto 0;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        .eye-box.visible {
+            opacity: 1;
+        }
+
+        .eye-label {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            color: #f3f4f6;
+        }
+
+        /* Этап 2: Всплывающие окна вирусов и удаление файлов */
+        .virus-screen {
+            position: fixed;
+            inset: 0;
+            background: #080000;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 16px;
+            z-index: 25;
+            overflow: hidden;
+        }
+
+        .matrix-bg {
+            position: absolute;
+            inset: 0;
+            color: #00ff41;
+            font-size: 11px;
+            line-height: 1.2;
+            opacity: 0.25;
+            pointer-events: none;
+            word-break: break-all;
+            padding: 8px;
+        }
+
+        .virus-terminal {
+            position: relative;
+            z-index: 2;
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #ff0000;
+            padding: 12px;
+            color: #ff3b3b;
+            font-size: 12px;
+            line-height: 1.4;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+        }
+
+        .progress-bar-wrap {
+            width: 100%;
+            height: 18px;
+            border: 1px solid #ff0000;
+            background: #1a0000;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: #ff0000;
+            transition: width 0.15s linear;
+        }
+
+        .popup-window {
+            position: absolute;
+            width: 240px;
+            background: #c0c0c0;
+            color: #000000;
+            border-top: 2px solid #ffffff;
+            border-left: 2px solid #ffffff;
+            border-right: 2px solid #404040;
+            border-bottom: 2px solid #404040;
+            box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.85);
+            font-family: Tahoma, Arial, sans-serif;
+            font-size: 12px;
+            z-index: 5;
+            animation: popIn 0.12s ease-out;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.7); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .popup-title {
+            background: linear-gradient(90deg, #8b0000, #ff0000);
+            color: #ffffff;
+            font-weight: 700;
+            padding: 4px 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+        }
+
+        .popup-close {
+            background: #c0c0c0;
+            color: #000000;
+            border: 1px solid #000;
+            padding: 0 4px;
+            font-weight: 700;
+            font-size: 10px;
+        }
+
+        .popup-body {
+            padding: 10px 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .popup-icon {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #dc2626;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+
+        /* Этап 2.5: Заблюренный редирект на сайт 18+ на фоне */
+        .nsfw-redirect-screen {
+            position: fixed;
+            inset: 0;
+            background: #12060a;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 28;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        .nsfw-bg-layer {
+            position: absolute;
+            inset: -24px;
+            padding: 28px 16px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            filter: blur(15px) saturate(1.3);
+            transform: scale(1.06);
+            opacity: 0.85;
+            pointer-events: none;
+        }
+
+        .nsfw-fake-top {
+            grid-column: 1 / -1;
+            background: #1f1f23;
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nsfw-logo-blur {
+            font-weight: 900;
+            font-size: 18px;
+            letter-spacing: 1px;
+            color: #ffffff;
+        }
+
+        .nsfw-logo-blur span {
+            background: #ff9000;
+            color: #000000;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 4px;
+        }
+
+        .nsfw-card-blur {
+            background: linear-gradient(135deg, #4a1525 0%, #240b14 55%, #6e2334 100%);
+            border-radius: 12px;
+            height: 118px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 144, 0, 0.35);
+        }
+
+        .nsfw-card-blur::before {
+            content: "";
+            position: absolute;
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            background: rgba(255, 175, 155, 0.45);
+            top: 16px;
+            left: 22px;
+        }
+
+        .nsfw-card-blur::after {
+            content: "18+";
+            position: absolute;
+            right: 10px;
+            bottom: 8px;
+            background: rgba(0, 0, 0, 0.75);
+            color: #ff9000;
+            font-weight: 800;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .nsfw-frost-overlay {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 4, 8, 0.68);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .nsfw-alert-box {
+            background: rgba(20, 10, 14, 0.94);
+            border: 2px solid #ff9000;
+            border-radius: 18px;
+            padding: 22px 18px;
+            max-width: 340px;
+            width: 100%;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85);
+        }
+
+        .nsfw-tag {
+            display: inline-block;
+            background: #ff9000;
+            color: #000000;
+            font-weight: 900;
+            font-size: 12px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .nsfw-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #ffffff;
+            margin: 0 0 8px;
+        }
+
+        .nsfw-desc {
+            font-size: 13px;
+            line-height: 1.45;
+            color: #e4e4e7;
+            margin: 0 0 14px;
+            word-break: break-all;
+        }
+
+        .nsfw-cam-pill {
+            background: rgba(220, 38, 38, 0.22);
+            border: 1px solid #ef4444;
+            color: #fca5a5;
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* Этап 3: Красный экран с ASCII-черепом и глитчем */
+        .skull-screen {
+            position: fixed;
+            inset: 0;
+            background: #8b0000;
+            color: #ffffff;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 30;
+            animation: flashRed 0.14s steps(2, end) infinite, shakeScreen 0.1s infinite;
+        }
+
+        @keyframes flashRed {
+            0% { background: #8b0000; }
+            50% { background: #450000; }
+            100% { background: #a80000; }
+        }
+
+        @keyframes shakeScreen {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(-3px, 2px); }
+            50% { transform: translate(3px, -2px); }
+            75% { transform: translate(-2px, -3px); }
+            100% { transform: translate(2px, 3px); }
+        }
+
+        .ascii-skull {
+            font-size: 13px;
+            line-height: 1.15;
+            white-space: pre;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .skull-warning {
+            margin-top: 14px;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            background: #000000;
+            color: #ff2a2a;
+            padding: 6px 12px;
+            border: 1px solid #ffffff;
+        }
+        /* Этап 4: Синий ретро-экран с вводом кода */
+        .blue-screen {
+            position: fixed;
+            inset: 0;
+            background: #0000ff;
+            color: #ffffff;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 16px 14px 20px;
+            z-index: 40;
+            overflow-y: auto;
+        }
+
+        .retro-box {
+            border: 2px solid #ffffff;
+            padding: 12px;
+            background: #0000d8;
+            box-shadow: 6px 6px 0 #000066;
+        }
+
+        .retro-header {
+            background: #ffffff;
+            color: #0000ff;
+            font-weight: 700;
+            text-align: center;
+            padding: 4px 8px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .retro-text {
+            font-size: 12px;
+            line-height: 1.4;
+            margin-bottom: 12px;
+        }
+
+        .code-label {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .code-display {
+            background: #000000;
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 6px;
+            margin-bottom: 8px;
+        }
+
+        .error-banner {
+            background: #ffff00;
+            color: #b91c1c;
+            font-size: 12px;
+            font-weight: 700;
+            text-align: center;
+            padding: 5px 8px;
+            margin-bottom: 8px;
+            display: none;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            margin-top: 6px;
+        }
+
+        .enter-retro-btn {
+            background: #ffffff;
+            color: #0000ff;
+            border: none;
+            padding: 6px 12px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        /* Экранная цифровая клавиатура под телефон */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .key-btn {
+            background: #0000aa;
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            padding: 13px 0;
+            font-family: inherit;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .key-btn:active {
+            background: #ffffff;
+            color: #0000ff;
+        }
+
+        .key-btn.action {
+            background: #1e1b4b;
+            font-size: 14px;
+        }
+
+        /* Этап 5: Финальный экран с вопросом и TikTok */
+        .final-screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #18181b 0%, #09090b 100%);
+            color: #ffffff;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            z-index: 50;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        .final-card {
+            background: #121216;
+            border: 2px solid #27272a;
+            border-radius: 24px;
+            padding: 32px 24px;
+            max-width: 360px;
+            width: 100%;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+            animation: popIn 0.3s ease-out;
+        }
+
+        .final-emoji {
+            font-size: 54px;
+            margin-bottom: 12px;
+        }
+
+        .final-title {
+            font-size: 32px;
+            font-weight: 900;
+            margin: 0 0 12px;
+            color: #ffffff;
+        }
+
+        .final-sub {
+            font-size: 18px;
+            color: #d4d4d8;
+            margin: 0 0 24px;
+            line-height: 1.4;
+        }
+
+        .tiktok-badge {
+            display: inline-block;
+            background: #000000;
+            color: #ffffff;
+            border: 2px solid #fe2c55;
+            box-shadow: -3px 0 0 #25f4ee, 3px 0 0 #fe2c55;
+            border-radius: 14px;
+            padding: 14px 22px;
+            font-size: 20px;
+            font-weight: 800;
+            text-decoration: none;
+            margin-bottom: 20px;
+        }
+
+        .restart-btn {
+            background: #27272a;
+            color: #a1a1aa;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        /* Незаметный выход в углу */
+        .secret-exit {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 56px;
+            height: 56px;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+<div class="start-wrap" id="startWrap">
+    <button class="start-btn" onclick="startSequence()">Запустить Прицелы</button>
+</div>
+
+<!-- Этап 1: Boot error + глаз -->
+<div class="boot-screen" id="bootScreen">
+    <div class="boot-logs" id="bootLogs"></div>
+    <div class="eye-box" id="eyeBox">
+        <svg width="96" height="58" viewBox="0 0 120 70" fill="none">
+            <path d="M8 35C24 12 44 6 60 6C76 6 96 12 112 35C96 58 76 64 60 64C44 64 24 58 8 35Z" stroke="#E5E7EB" stroke-width="5"/>
+            <circle cx="60" cy="35" r="16" fill="#E5E7EB"/>
+            <circle cx="60" cy="35" r="7" fill="#000000"/>
+        </svg>
+        <div class="eye-label">ВАС ЗАМЕТИЛИ</div>
+    </div>
+    <div style="height: 20px;"></div>
+</div>
+
+<!-- Этап 2: Вирусная атака и всплывающие окна -->
+<div class="virus-screen" id="virusScreen">
+    <div class="matrix-bg" id="matrixBg"></div>
+    <div class="virus-terminal">
+        <div><strong>[CRITICAL]</strong> TROJAN.WIN32.KILLER АКТИВИРОВАН</div>
+        <div id="virusFileStatus">Удаление: /storage/emulated/0/DCIM/Camera...</div>
+        <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="virusProgress"></div>
+        </div>
+    </div>
+    <div id="popupContainer"></div>
+    <div class="virus-terminal" style="text-align: center; color: #ffff00; border-color: #ffff00;">
+        ВНИМАНИЕ! КАМЕРА И МИКРОФОН ПЕРЕХВАЧЕНЫ!
+    </div>
+</div>
+<!-- Этап 2.5: Заблюренный редирект на сайт 18+ на фоне -->
+<div class="nsfw-redirect-screen" id="nsfwScreen">
+    <div class="nsfw-bg-layer">
+        <div class="nsfw-fake-top">
+            <div class="nsfw-logo-blur">DARK<span>18+</span></div>
+            <div style="color:#ff9000;font-weight:800;">LIVE CAM</div>
+        </div>
+        <div class="nsfw-card-blur"></div>
+        <div class="nsfw-card-blur"></div>
+        <div class="nsfw-card-blur"></div>
+        <div class="nsfw-card-blur"></div>
+        <div class="nsfw-card-blur"></div>
+        <div class="nsfw-card-blur"></div>
+    </div>
+
+    <div class="nsfw-frost-overlay">
+        <div class="nsfw-alert-box">
+            <div class="nsfw-tag">REDIRECT 18+ • BLURRED</div>
+            <h2 class="nsfw-title">Переход на взрослый сайт</h2>
+            <p class="nsfw-desc">
+                Редирект: <strong>https://xxx-stream-18.redirect.local/session</strong><br>
+                Фоновый контент скрыт фильтром безопасности.
+            </p>
+            <div class="nsfw-cam-pill">🔴 ИДЁТ ЗАПИСЬ С ФРОНТАЛЬНОЙ КАМЕРЫ</div>
+        </div>
+    </div>
+</div>
+
+<!-- Этап 3: Красный экран с ASCII-черепом -->
+<div class="skull-screen" id="skullScreen">
+    <pre class="ascii-skull">
+      .ed"""" """$$$$be.
+    -"           ^""**$$$e.
+  ."                   '$$$c
+ /                      "4$$b
+d  3                      $$$$
+$  *                   .$$$$$$
+.$  ^c           $$$$$e$$$$$$$$.
+d$L  4.         4$$$$$$$$$$$$$$b
+$$$$b ^ceeeee.  4$$ECL.F*$$$$$$$
+$$$$P d$$$$F $ $$$$$$$$$- $$$$$$
+3$$$F "$$$$b   $"$$$$$$$  $$$$"*
+ $$P"  "$$b   .$ $$$$$...e$$
+  *c    ..    $$ 3$$$$$$$$$$eF
+    %ce""    $$$  $$$$$$$$$$*
+     *$e.    *** d$$$$$"L$$
+      $$$      4J$$$$$% $$$
+     $"'$=e....$*$$**$cz$$"
+     $  *=%4.$ L L$ P3$$$F
+     $   "%*ebJLzb$e$$$$$b
+      %..      4$$$$$$$$$$
+       $$$e   z$$$$$$$$$$
+        "*$c  "$$$$$$$P"
+          """*$$$$$$$"
+    </pre>
+    <div class="skull-warning">СИСТЕМА УНИЧТОЖЕНА</div>
+</div>
+
+<!-- Этап 4: Синий ретро-экран -->
+<div class="blue-screen" id="blueScreen">
+    <div class="retro-box">
+        <div class="retro-header">КРИТИЧЕСКАЯ БЛОКИРОВКА СИСТЕМЫ</div>
+        <div class="retro-text">
+            [RU] Все личные данные, фото и пароли зашифрованы вирусом.<br><br>
+            Перезагрузка устройства приведёт к полному удалению прошивки и потере данных.<br><br>
+            Для экстренной разблокировки введите секретный ключ доступа.
+        </div>
+
+        <div class="code-label">введите код разблокировки:</div>
+        <div class="code-display" id="codeDisplay">_</div>
+        <div class="error-banner" id="errorBanner">Ошибка! Введённый код не совпадает с ключом разблокировки.</div>
+
+        <div class="status-row">
+            <span>System Locker v4.9</span>
+            <button class="enter-retro-btn" onclick="submitCode()">Enter [Ввод]</button>
+        </div>
+    </div>
+
+    <div class="keypad">
+        <button class="key-btn" onclick="pressDigit('1')">1</button>
+        <button class="key-btn" onclick="pressDigit('2')">2</button>
+        <button class="key-btn" onclick="pressDigit('3')">3</button>
+        <button class="key-btn" onclick="pressDigit('4')">4</button>
+        <button class="key-btn" onclick="pressDigit('5')">5</button>
+        <button class="key-btn" onclick="pressDigit('6')">6</button>
+        <button class="key-btn" onclick="pressDigit('7')">7</button>
+        <button class="key-btn" onclick="pressDigit('8')">8</button>
+        <button class="key-btn" onclick="pressDigit('9')">9</button>
+        <button class="key-btn action" onclick="clearCode()">СБРОС</button>
+        <button class="key-btn" onclick="pressDigit('0')">0</button>
+        <button class="key-btn action" onclick="submitCode()">ВВОД</button>
+    </div>
+</div>
+
+<!-- Этап 5: Финал с вопросом и TikTok -->
+<div class="final-screen" id="finalScreen">
+    <div class="final-card">
+        <div class="final-emoji">😂</div>
+        <h1 class="final-title">Испугался?</h1>
+        <p class="final-sub">Это был пранк! С твоим телефоном всё в порядке 😉<br><br>Подпишись на мой TikTok:</p>
+        <a class="tiktok-badge" href="https://www.tiktok.com/@ismaaaa983" target="_blank" rel="noopener noreferrer">
+            @ismaaaa983
+        </a>
+        <button class="restart-btn" onclick="resetPrank(true)">Вернуться в начало</button>
+    </div>
+</div>
+
+<div class="secret-exit" onclick="resetPrank(true)" title="Выход"></div>
+<script>
+    const UNLOCK_CODE = '1239';
+    let enteredCode = '';
+    let timers = [];
+    let intervals = [];
+
+    const bootErrors = [
+        'Booting system kernel...',
+        'Boot error: 0x010127717',
+        'Boot error: 0x01964712',
+        'Boot error: 0x02897593',
+        'WARNING: Unauthorized remote access!',
+        'Injecting payload: trojan_root.bin',
+        'Firewall disabled [0x01071760]',
+        'CRITICAL FAILURE: 0x03803618'
+    ];
+
+    const virusAlerts = [
+        { title: 'SYSTEM ERROR 0x80070005', text: 'Обнаружен смертельный вирус Trojan.Android.Locker!' },
+        { title: 'УТЕЧКА ДАННЫХ', text: 'Отправка галереи и переписок на удалённый сервер...' },
+        { title: 'КРИТИЧЕСКИЙ СБОЙ', text: 'Форматирование внутренней памяти: 68%...' },
+        { title: 'ДОСТУП К КАМЕРЕ', text: 'Фронтальная камера активирована скрытым процессом!' },
+        { title: 'БЛОКИРОВКА SIM', text: 'Доступ к банковским приложениям перехвачен!' },
+        { title: 'FATAL KERNEL PANIC', text: 'Удаление системных файлов Android/iOS...' },
+        { title: 'VIRUS ALERT!', text: 'Обнаружено 14 угроз! Защита устройства отключена.' }
+    ];
+
+    const deletingPaths = [
+        'Удаление: /DCIM/Camera/IMG_2026.jpg...',
+        'Удаление: /WhatsApp/Databases/msgstore.db...',
+        'Копирование: /System/Passwords/keychain.dat...',
+        'Удаление: /Telegram/Cache/media_all...',
+        'Стирание: /boot/kernel_system.img...'
+    ];
+
+    function startSequence() {
+        resetPrank(false);
+        const bootScreen = document.getElementById('bootScreen');
+        const bootLogs = document.getElementById('bootLogs');
+        const eyeBox = document.getElementById('eyeBox');
+        const virusScreen = document.getElementById('virusScreen');
+        const nsfwScreen = document.getElementById('nsfwScreen');
+        const skullScreen = document.getElementById('skullScreen');
+        const blueScreen = document.getElementById('blueScreen');
+        const popupContainer = document.getElementById('popupContainer');
+        const virusProgress = document.getElementById('virusProgress');
+        const virusFileStatus = document.getElementById('virusFileStatus');
+        const matrixBg = document.getElementById('matrixBg');
+
+        bootLogs.innerHTML = '';
+        popupContainer.innerHTML = '';
+        virusProgress.style.width = '0%';
+        eyeBox.classList.remove('visible');
+        bootScreen.style.display = 'flex';
+
+        if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
+        }
+
+        bootErrors.forEach((line, index) => {
+            const t = setTimeout(() => {
+                const div = document.createElement('div');
+                div.textContent = line;
+                bootLogs.appendChild(div);
+            }, index * 170);
+            timers.push(t);
+        });
+
+        timers.push(setTimeout(() => {
+            eyeBox.classList.add('visible');
+        }, 1500));
+
+        timers.push(setTimeout(() => {
+            bootScreen.style.display = 'none';
+            virusScreen.style.display = 'flex';
+
+            let hexStr = '';
+            for (let i = 0; i < 900; i++) {
+                hexStr += Math.random().toString(16).substring(2, 6).toUpperCase() + ' ';
+            }
+            matrixBg.textContent = hexStr;
+
+            let progress = 0;
+            let pathIdx = 0;
+            const progInt = setInterval(() => {
+                progress += 9;
+                if (progress > 100) progress = 100;
+                virusProgress.style.width = progress + '%';
+                if (progress % 27 === 0) {
+                    virusFileStatus.textContent = deletingPaths[pathIdx % deletingPaths.length];
+                    pathIdx++;
+                }
+            }, 150);
+            intervals.push(progInt);
+
+            let popCount = 0;
+            const popInt = setInterval(() => {
+                if (popCount >= 9) {
+                    clearInterval(popInt);
+                    return;
+                }
+                const alertData = virusAlerts[popCount % virusAlerts.length];
+                const win = document.createElement('div');
+                win.className = 'popup-window';
+                const maxTop = Math.max(90, window.innerHeight - 190);
+                const maxLeft = Math.max(10, window.innerWidth - 250);
+                win.style.top = Math.floor(80 + Math.random() * (maxTop - 80)) + 'px';
+                win.style.left = Math.floor(8 + Math.random() * maxLeft) + 'px';
+                win.innerHTML = `
+                    <div class="popup-title">
+                        <span>${alertData.title}</span>
+                        <span class="popup-close">X</span>
+                    </div>
+                    <div class="popup-body">
+                        <div class="popup-icon">!</div>
+                        <div>${alertData.text}</div>
+                    </div>
+                `;
+                popupContainer.appendChild(win);
+                popCount++;
+            }, 220);
+            intervals.push(popInt);
+        }, 2900));
+
+        timers.push(setTimeout(() => {
+            intervals.forEach(clearInterval);
+            intervals = [];
+            virusScreen.style.display = 'none';
+            nsfwScreen.style.display = 'flex';
+        }, 5100));
+
+        timers.push(setTimeout(() => {
+            nsfwScreen.style.display = 'none';
+            skullScreen.style.display = 'flex';
+        }, 7200));
+
+        timers.push(setTimeout(() => {
+            skullScreen.style.display = 'none';
+            blueScreen.style.display = 'flex';
+            enteredCode = '';
+            updateCodeDisplay();
+        }, 8500));
+    }
+
+    function pressDigit(digit) {
+        if (enteredCode.length >= 8) return;
+        enteredCode += digit;
+        document.getElementById('errorBanner').style.display = 'none';
+        updateCodeDisplay();
+    }
+
+    function clearCode() {
+        enteredCode = '';
+        document.getElementById('errorBanner').style.display = 'none';
+        updateCodeDisplay();
+    }
+
+    function updateCodeDisplay() {
+        document.getElementById('codeDisplay').textContent = enteredCode || '_';
+    }
+
+    function submitCode() {
+        if (enteredCode === UNLOCK_CODE) {
+            document.getElementById('blueScreen').style.display = 'none';
+            document.getElementById('finalScreen').style.display = 'flex';
+        } else {
+            const banner = document.getElementById('errorBanner');
+            banner.textContent = 'Ошибка! Введённый код не совпадает с ключом разблокировки.';
+            banner.style.display = 'block';
+            enteredCode = '';
+            updateCodeDisplay();
+        }
+    }
+
+    function resetPrank(exitFs = true) {
+        timers.forEach(clearTimeout);
+        timers = [];
+        intervals.forEach(clearInterval);
+        intervals = [];
+        document.getElementById('bootScreen').style.display = 'none';
+        document.getElementById('virusScreen').style.display = 'none';
+        document.getElementById('nsfwScreen').style.display = 'none';
+        document.getElementById('skullScreen').style.display = 'none';
+        document.getElementById('blueScreen').style.display = 'none';
+        document.getElementById('finalScreen').style.display = 'none';
+        document.getElementById('errorBanner').style.display = 'none';
+        enteredCode = '';
+
+        if (exitFs && document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') resetPrank(true);
+        if (document.getElementById('blueScreen').style.display === 'flex') {
+            if (/^\d$/.test(e.key)) pressDigit(e.key);
+            if (e.key === 'Backspace') clearCode();
+            if (e.key === 'Enter') submitCode();
+        }
+    });
+</script>
+
+</body>
+</html>
